@@ -5,7 +5,7 @@ use crate::instance::InstanceConnectionName;
 use arc_swap::ArcSwap;
 use chrono::{DateTime, Utc};
 use rsa::pkcs8::{EncodePrivateKey, EncodePublicKey, LineEnding};
-use rsa::{RsaPrivateKey, RsaPublicKey};
+use rsa::{PrivateKey, PublicKey};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -106,12 +106,12 @@ impl CertificateManager {
     }
 }
 
-fn generate_key_pair() -> Result<(RsaPrivateKey, String), Error> {
-    let mut rng = rsa::rand_core::OsRng;
-    let private_key = RsaPrivateKey::new(&mut rng, RSA_KEY_SIZE)
+fn generate_key_pair() -> Result<(PrivateKey, String), Error> {
+    let mut rng = rand::rng();
+    let private_key = PrivateKey::new(&mut rng, RSA_KEY_SIZE)
         .map_err(|e| Error::CertificateError(format!("failed to generate RSA key: {e}")))?;
 
-    let public_key = RsaPublicKey::from(&private_key);
+    let public_key = PublicKey::from(&private_key);
     let public_key_pem = public_key
         .to_public_key_pem(LineEnding::LF)
         .map_err(|e| Error::CertificateError(format!("failed to encode public key: {e}")))?;
@@ -121,7 +121,7 @@ fn generate_key_pair() -> Result<(RsaPrivateKey, String), Error> {
 
 fn build_cached_certificate(
     info: &api::ConnectionInfo,
-    private_key: &RsaPrivateKey,
+    private_key: &PrivateKey,
     instance: &InstanceConnectionName,
 ) -> Result<CachedCertificate, Error> {
     let server_ca_certs = parse_pem_certificates(&info.server_ca_cert)?;
